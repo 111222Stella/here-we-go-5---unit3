@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>城市特務英文大冒險｜Unit 3 互動遊戲簡報</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 自訂遊戲字體與底色 */
+    body {
+      font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+      background: radial-gradient(circle at top left, #e0f2fe 0%, #fef9c3 45%, #fce7f3 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 遊戲立體卡片與按鍵效果 */
+    .game-card {
+      background: #ffffff;
+      border: 4px solid #1e293b;
+      box-shadow: 0 8px 0 #1e293b;
+      border-radius: 24px;
+    }
+
+    .game-btn {
+      border: 3px solid #1e293b;
+      box-shadow: 0 5px 0 #1e293b;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+
+    .game-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #1e293b;
+    }
+
+    .game-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1e293b;
+    }
+
+    .star-pop {
+      animation: starBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes starBounce {
+      0% { transform: scale(0.5) rotate(-15deg); }
+      60% { transform: scale(1.35) rotate(8deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 2.8s ease-in-out infinite;
+    }
+
+    /* 隱藏捲軸但保留橫向滑動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-900 select-none">
+
+  <!-- 頂部遊戲狀態列：關卡切換 + 12顆星集點器 -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b-4 border-slate-950 shadow-lg">
+    <div class="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 左側：特務稱號與進度 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-amber-400 text-slate-900 flex items-center justify-center text-2xl border-2 border-white shadow">
+          🕵️‍♂️
+        </div>
+        <div>
+          <div class="text-xs font-bold text-amber-300 tracking-wider">UNIT 3 城市特務任務</div>
+          <div class="text-sm sm:text-base font-black" id="stageHeaderLabel">第 1 關：任務簡報與口型暖身</div>
+        </div>
+      </div>
+
+      <!-- 右側：星星集點器（目標 12 顆星） -->
+      <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-2xl border-2 border-amber-400">
+        <span class="text-xl star-pop" id="starIcon">⭐</span>
+        <div class="leading-tight">
+          <div class="text-[11px] text-amber-200 font-bold">特務星星集點</div>
+          <div class="text-base sm:text-lg font-black text-amber-300">
+            <span id="starCount">0</span> <span class="text-xs text-slate-300">/ 12 顆過關</span>
+          </div>
+        </div>
+        <button onclick="addStars(-1)" class="game-btn bg-slate-600 text-white font-black text-xs sm:text-sm px-2.5 py-1.5 rounded-xl cursor-pointer" title="減 1 顆星">
+          -1 ⭐
+        </button>
+        <button onclick="addStars(1)" class="game-btn bg-amber-400 text-slate-900 font-black text-xs sm:text-sm px-2.5 py-1.5 rounded-xl cursor-pointer" title="加 1 顆星">
+          +1 ⭐
+        </button>
+        <button onclick="resetStars()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs px-2 py-1.5 rounded-xl border border-slate-500 cursor-pointer" title="重設星星">
+          重設
+        </button>
+      </div>
+    </div>
+
+    <!-- 關卡進度條與快速跳轉按鈕 -->
+    <div class="bg-slate-800/95 border-t border-slate-700">
+      <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar" id="stageNav">
+        <!-- 由 JS 動態生成 6 個關卡按鈕 -->
+      </div>
+    </div>
+  </header>
+
+  <!-- 即時鼓勵提示條（取代 alert，提供清晰視覺回饋） -->
+  <div id="toastBanner" class="max-w-4xl mx-auto px-4 pt-3 hidden">
+    <div id="toastInner" class="rounded-2xl border-3 border-slate-900 px-4 py-2.5 font-black text-sm sm:text-base flex items-center justify-between shadow-md bg-emerald-300 text-slate-900">
+      <span id="toastText">太棒了！你獲得 1 顆特務星星！</span>
+      <button onclick="hideToast()" class="text-xs bg-slate-900 text-white px-2.5 py-1 rounded-lg cursor-pointer">知道了</button>
+    </div>
+  </div>
+
+  <!-- 主舞台：互動教學簡報內容 -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-5 py-5 pb-24">
+    <div id="slideContainer" class="game-card p-4 sm:p-7">
+      <!-- 關卡內容由 JS 渲染 -->
+    </div>
+  </main>
+
+  <!-- 底部固定導覽列（上一關 / 下一關 / 發音小幫手） -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t-4 border-slate-900">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+      <button id="prevBtn" onclick="prevStage()" class="game-btn bg-sky-300 text-slate-900 font-black px-4 py-2.5 rounded-2xl text-sm sm:text-base cursor-pointer disabled:opacity-40">
+        ⬅️ 上一關
+      </button>
+
+      <div class="text-center hidden sm:block">
+        <span class="text-xs font-bold text-slate-500">💡 老師/特務小撇步：</span>
+        <span class="text-xs sm:text-sm font-black text-slate-800">眼睛看字、手指比著、嘴巴大聲唸出來！</span>
+      </div>
+
+      <button id="nextBtn" onclick="nextStage()" class="game-btn bg-lime-400 text-slate-900 font-black px-4 py-2.5 rounded-2xl text-sm sm:text-base cursor-pointer">
+        下一關 ➡️
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 狀態與教材資料設定（專為五年級 ADHD + 聽力視覺輔助設計）
+    // =========================================================================
+    let currentStage = 0;
+    let stars = 0;
+    const TARGET_STARS = 12;
+
+    // 語音朗讀小幫手（使用瀏覽器 Web Speech API，若不支援則安全略過並提示）
+    function speakEnglish(text, rate = 0.8) {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = rate; // 放慢語速，幫助聽力較弱的學生辨音
+          window.speechSynthesis.speak(utter);
+          showToast(`🔊 正在放慢唸出：「${text}」（請看著螢幕一起唸！）`, 'sky');
+        } else {
+          showToast(`👀 請看著螢幕大聲唸出：「${text}」`, 'sky');
+        }
+      } catch (e) {
+        showToast(`👀 請看著螢幕大聲唸出：「${text}」`, 'sky');
+      }
+    }
+
+    // 顯示上方提示橫幅
+    function showToast(message, type = 'emerald') {
+      const banner = document.getElementById('toastBanner');
+      const inner = document.getElementById('toastInner');
+      const text = document.getElementById('toastText');
+
+      const palette = {
+        emerald: 'bg-emerald-300 text-slate-900',
+        amber: 'bg-amber-300 text-slate-900',
+        sky: 'bg-sky-200 text-slate-900',
+        rose: 'bg-rose-200 text-slate-900'
+      };
+
+      inner.className = `rounded-2xl border-3 border-slate-900 px-4 py-2.5 font-black text-sm sm:text-base flex items-center justify-between shadow-md ${palette[type] || palette.emerald}`;
+      text.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    // 集點管理
+    function addStars(amount) {
+      stars = Math.max(0, Math.min(TARGET_STARS, stars + amount));
+      const countEl = document.getElementById('starCount');
+      const iconEl = document.getElementById('starIcon');
+      countEl.textContent = stars;
+
+      iconEl.classList.remove('star-pop');
+      void iconEl.offsetWidth;
+      iconEl.classList.add('star-pop');
+
+      if (amount < 0) {
+        showToast(`↩️ 已調整星星數，目前為 ${stars} / 12 顆星`, 'sky');
+        return;
+      }
+
+      if (stars >= TARGET_STARS) {
+        playCelebrationChime();
+        showToast('🏆 恭喜達成 12 顆特務星星！解鎖下課前 2 分鐘小遊戲彩蛋！', 'amber');
+      } else {
+        showToast(`⭐ 太棒了！獲得 +${amount} 顆星！目前累積 ${stars} / 12 顆星！`, 'emerald');
+      }
+    }
+
+    function playCelebrationChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.11);
+          osc.stop(ctx.currentTime + i * 0.11 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    function resetStars() {
+      stars = 0;
+      document.getElementById('starCount').textContent = stars;
+      showToast('🔄 星星已重設為 0，準備重新挑戰！', 'sky');
+    }
+
+    // 寫實圖片路徑對照表（根據您上傳的圖片檔名對應：第二、三、四關專用）
+    const REAL_PHOTO_URLS = {
+      bank: 'bank.jpg',
+      bookstore: 'bookstore.jpg',
+      hospital: 'hospital.jfif',
+      library: 'library.jpg',
+      park: 'park.jpg',
+      supermarket: 'supermarket.jpg'
+    };
+
+    // 自製 SVG 插畫產生器（用於 road / street 與 Phonics 單字）
+    function getIllustrationSVG(key) {
+      const svgs = {
+        // 路 road & 街 street
+        road: `
+          <svg viewBox="0 0 140 110" class="w-28 h-24 mx-auto">
+            <rect x="14" y="20" width="112" height="72" rx="14" fill="#bbf7d0" stroke="#1e293b" stroke-width="4"/>
+            <polygon points="26,92 56,24 84,24 114,92" fill="#64748b" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+            <line x1="70" y1="30" x2="70" y2="42" stroke="#fde047" stroke-width="4" stroke-dasharray="6 4"/>
+            <line x1="70" y1="54" x2="70" y2="66" stroke="#fde047" stroke-width="4" stroke-dasharray="6 4"/>
+            <line x1="70" y1="78" x2="70" y2="90" stroke="#fde047" stroke-width="4" stroke-dasharray="6 4"/>
+          </svg>`,
+        street: `
+          <svg viewBox="0 0 140 110" class="w-28 h-24 mx-auto">
+            <rect x="24" y="20" width="92" height="34" rx="10" fill="#38bdf8" stroke="#1e293b" stroke-width="4"/>
+            <text x="70" y="42" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a">STREET</text>
+            <rect x="65" y="54" width="10" height="42" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+          </svg>`,
+        // Phonics 單字插畫
+        note: `
+          <svg viewBox="0 0 120 90" class="w-24 h-20 mx-auto">
+            <rect x="26" y="14" width="68" height="64" rx="8" fill="#fef9c3" stroke="#1e293b" stroke-width="3.5"/>
+            <line x1="38" y1="32" x2="82" y2="32" stroke="#64748b" stroke-width="3"/>
+            <line x1="38" y1="46" x2="76" y2="46" stroke="#64748b" stroke-width="3"/>
+            <line x1="38" y1="60" x2="66" y2="60" stroke="#64748b" stroke-width="3"/>
+          </svg>`,
+        rose: `
+          <svg viewBox="0 0 120 90" class="w-24 h-20 mx-auto">
+            <line x1="60" y1="44" x2="60" y2="82" stroke="#16a34a" stroke-width="4"/>
+            <ellipse cx="48" cy="64" rx="10" ry="5" fill="#4ade80" stroke="#1e293b" stroke-width="2.5"/>
+            <circle cx="60" cy="32" r="18" fill="#f43f5e" stroke="#1e293b" stroke-width="3.5"/>
+            <path d="M52 32 Q60 22 68 32 Q60 42 52 32" fill="#fda4af" stroke="#1e293b" stroke-width="2.5"/>
+          </svg>`,
+        boat: `
+          <svg viewBox="0 0 120 90" class="w-24 h-20 mx-auto">
+            <polygon points="60,16 60,50 86,50" fill="#fde047" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+            <line x1="60" y1="14" x2="60" y2="54" stroke="#1e293b" stroke-width="3.5"/>
+            <path d="M22 54 L98 54 L86 72 L34 72 Z" fill="#fb7185" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M14 78 Q37 72 60 78 T106 78" fill="none" stroke="#0284c7" stroke-width="3.5"/>
+          </svg>`,
+        goat: `
+          <svg viewBox="0 0 120 90" class="w-24 h-20 mx-auto">
+            <rect x="34" y="36" width="48" height="28" rx="10" fill="#f8fafc" stroke="#1e293b" stroke-width="3.5"/>
+            <circle cx="84" cy="34" r="13" fill="#f8fafc" stroke="#1e293b" stroke-width="3.5"/>
+            <path d="M78 22 Q74 12 82 12" fill="none" stroke="#92400e" stroke-width="3.5"/>
+            <path d="M88 22 Q92 12 86 12" fill="none" stroke="#92400e" stroke-width="3.5"/>
+            <circle cx="88" cy="32" r="2.2" fill="#1e293b"/>
+            <line x1="42" y1="64" x2="42" y2="80" stroke="#1e293b" stroke-width="3.5"/>
+            <line x1="74" y1="64" x2="74" y2="80" stroke="#1e293b" stroke-width="3.5"/>
+          </svg>`,
+        low: `
+          <svg viewBox="0 0 120 90" class="w-24 h-20 mx-auto">
+            <line x1="18" y1="24" x2="102" y2="24" stroke="#94a3b8" stroke-width="3" stroke-dasharray="5 4"/>
+            <line x1="18" y1="68" x2="102" y2="68" stroke="#1e293b" stroke-width="4"/>
+            <circle cx="60" cy="56" r="11" fill="#38bdf8" stroke="#1e293b" stroke-width="3.5"/>
+            <path d="M60 32 L60 42 M54 37 L60 43 L66 37" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`,
+        row: `
+          <svg viewBox="0 0 120 90" class="w-24 h-20 mx-auto">
+            <path d="M24 52 L96 52 L84 68 L36 68 Z" fill="#f59e0b" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+            <line x1="60" y1="42" x2="28" y2="74" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+            <path d="M12 76 Q36 70 60 76 T108 76" fill="none" stroke="#0284c7" stroke-width="3.5"/>
+          </svg>`
+      };
+      return svgs[key] || svgs.road;
+    }
+
+    // 核心 6 個高頻地點單字（音節色塊拆解，方便五年級 ADHD 學生看字跟唸）
+    const CORE_PLACES = [
+      {
+        id: 'bank',
+        word: 'bank',
+        chunks: [{ text: 'bank', color: 'text-sky-600' }],
+        zh: '銀行',
+        tip: '去存錢、領錢的地方！'
+      },
+      {
+        id: 'bookstore',
+        word: 'bookstore',
+        chunks: [
+          { text: 'book', color: 'text-amber-600' },
+          { text: 'store', color: 'text-indigo-600' }
+        ],
+        zh: '書店',
+        tip: '書（book）＋店（store）＝書店！'
+      },
+      {
+        id: 'hospital',
+        word: 'hospital',
+        chunks: [
+          { text: 'hos', color: 'text-rose-600' },
+          { text: 'pi', color: 'text-emerald-600' },
+          { text: 'tal', color: 'text-blue-600' }
+        ],
+        zh: '醫院',
+        tip: '分三段唸：hos - pi - tal'
+      },
+      {
+        id: 'library',
+        word: 'library',
+        chunks: [
+          { text: 'li', color: 'text-purple-600' },
+          { text: 'brar', color: 'text-orange-600' },
+          { text: 'y', color: 'text-teal-600' }
+        ],
+        zh: '圖書館',
+        tip: '分三段唸：li - brar - y'
+      },
+      {
+        id: 'park',
+        word: 'park',
+        chunks: [{ text: 'park', color: 'text-green-600' }],
+        zh: '公園',
+        tip: '有大樹和草地的地方！'
+      },
+      {
+        id: 'supermarket',
+        word: 'supermarket',
+        chunks: [
+          { text: 'su', color: 'text-rose-600' },
+          { text: 'per', color: 'text-amber-600' },
+          { text: 'mar', color: 'text-emerald-600' },
+          { text: 'ket', color: 'text-blue-600' }
+        ],
+        zh: '超級市場',
+        tip: '分四段唸：su - per - mar - ket'
+      }
+    ];
+
+    // 補充認識單字（road, street）
+    const ROAD_WORDS = [
+      { id: 'road', word: 'road', chunks: [{ text: 'road', color: 'text-emerald-700' }], zh: '路（大馬路/郊區路）' },
+      { id: 'street', word: 'street', chunks: [{ text: 'street', color: 'text-sky-700' }], zh: '街（市區街道）' }
+    ];
+
+    // Phonics 長母音 /o/ 資料（母音組合標示亮紅色，幫助聽力弱項建立視覺反射）
+    const PHONICS_WORDS = [
+      { id: 'note', word: 'note', pattern: 'o_e', group: 1, zh: '筆記；便條', html: 'n<span class="text-red-600 underline decoration-4">o</span>t<span class="text-red-600 underline decoration-4">e</span>' },
+      { id: 'rose', word: 'rose', pattern: 'o_e', group: 1, zh: '玫瑰花', html: 'r<span class="text-red-600 underline decoration-4">o</span>s<span class="text-red-600 underline decoration-4">e</span>' },
+      { id: 'boat', word: 'boat', pattern: 'oa', group: 2, zh: '船', html: 'b<span class="text-red-600 underline decoration-4">oa</span>t' },
+      { id: 'goat', word: 'goat', pattern: 'oa', group: 2, zh: '山羊', html: 'g<span class="text-red-600 underline decoration-4">oa</span>t' },
+      { id: 'low', word: 'low', pattern: 'ow', group: 3, zh: '低的', html: 'l<span class="text-red-600 underline decoration-4">ow</span>' },
+      { id: 'row', word: 'row', pattern: 'ow', group: 3, zh: '划船', html: 'r<span class="text-red-600 underline decoration-4">ow</span>' }
+    ];
+
+    // 6 個關卡定義（每個關卡約 5-7 分鐘，節奏清楚）
+    const STAGES = [
+      { id: 0, short: '第1關 暖身', title: '第 1 關：任務簡報與口型暖身（約 5 分鐘）' },
+      { id: 1, short: '第2關 單字', title: '第 2 關：6 大地點特訓＋「Stop!」抓錯遊戲（約 9 分鐘）' },
+      { id: 2, short: '第3關 句型1', title: '第 3 關：句型積木工廠——你要去哪裡？（約 7 分鐘）' },
+      { id: 3, short: '第4關 句型2', title: '第 4 關：街區導航王——它在哪一條路上？（約 7 分鐘）' },
+      { id: 4, short: '第5關 發音', title: '第 5 關：長母音 /o/ 特攻隊（約 11 分鐘）' },
+      { id: 5, short: '第6關 結算', title: '第 6 關：特務總結算與回家小功課（約 6 分鐘）' }
+    ];
+
+    function renderNav() {
+      const nav = document.getElementById('stageNav');
+      if (!nav) return;
+      nav.innerHTML = STAGES.map((st, idx) => `
+        <button onclick="goToStage(${idx})"
+          class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap border-2 transition cursor-pointer ${
+            idx === currentStage
+              ? 'bg-amber-400 text-slate-900 border-white shadow'
+              : 'bg-slate-700 text-slate-200 border-slate-600 hover:bg-slate-600'
+          }">
+          ${st.short}
+        </button>
+      `).join('');
+    }
+
+    function goToStage(idx) {
+      currentStage = Math.max(0, Math.min(STAGES.length - 1, idx));
+      renderNav();
+      renderStage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevStage() {
+      if (currentStage > 0) goToStage(currentStage - 1);
+    }
+
+    function nextStage() {
+      if (currentStage < STAGES.length - 1) goToStage(currentStage + 1);
+    }
+
+    function renderStage() {
+      const headerLabel = document.getElementById('stageHeaderLabel');
+      const container = document.getElementById('slideContainer');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+
+      if (headerLabel) headerLabel.textContent = STAGES[currentStage].title;
+      if (prevBtn) prevBtn.disabled = currentStage === 0;
+      if (nextBtn) {
+        nextBtn.textContent = currentStage === STAGES.length - 1 ? '🏁 任務完成！' : '下一關 ➡️';
+        nextBtn.disabled = currentStage === STAGES.length - 1;
+      }
+
+      const renderers = [
+        renderStage0,
+        renderStage1,
+        renderStage2,
+        renderStage3,
+        renderStage4,
+        renderStage5
+      ];
+      if (container && renderers[currentStage]) {
+        container.innerHTML = renderers[currentStage]();
+      }
+    }
+
+    // --- 第 1 關：任務簡報與口型暖身 ---
+    function renderStage0() {
+      return `
+        <div class="space-y-6">
+          <div class="bg-gradient-to-r from-sky-200 via-amber-100 to-rose-100 p-5 rounded-3xl border-3 border-slate-900">
+            <div class="flex items-center gap-3">
+              <span class="text-4xl float-slow">🕵️‍♂️</span>
+              <div>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">歡迎加入「城市特務挑戰」！</h2>
+                <p class="text-sm sm:text-base font-bold text-slate-700 mt-1">
+                  今天只要完成 5 個小任務並集滿 <b>12 顆星星 ⭐</b>，就能解鎖下課前小遊戲彩蛋！
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 今日 5 關任務路線圖 -->
+          <div class="bg-slate-50 p-4 rounded-3xl border-3 border-slate-900">
+            <div class="text-sm font-black text-slate-600 mb-3">🗺️ 今日特務闖關路線圖：</div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+              <div class="bg-amber-200 p-3 rounded-2xl border-2 border-slate-900 font-black text-xs sm:text-sm">1. 口型暖身</div>
+              <div class="bg-emerald-200 p-3 rounded-2xl border-2 border-slate-900 font-black text-xs sm:text-sm">2. 6 大地點</div>
+              <div class="bg-sky-200 p-3 rounded-2xl border-2 border-slate-900 font-black text-xs sm:text-sm">3. 句型積木</div>
+              <div class="bg-purple-200 p-3 rounded-2xl border-2 border-slate-900 font-black text-xs sm:text-sm">4. 街區導航</div>
+              <div class="bg-rose-200 p-3 rounded-2xl border-2 border-slate-900 font-black text-xs sm:text-sm col-span-2 sm:col-span-1">5. 長母音 /o/</div>
+            </div>
+          </div>
+
+          <!-- 口型暖身：Daily Talk -->
+          <div class="space-y-3">
+            <h3 class="text-xl font-black flex items-center gap-2">
+              <span>👄</span> 熱身任務：看著老師的嘴型，大聲唸出這兩句！
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-amber-50 p-5 rounded-3xl border-3 border-slate-900 flex flex-col justify-between gap-4">
+                <div>
+                  <span class="bg-amber-300 text-xs font-black px-3 py-1 rounded-full border border-slate-900">任務 A：超有禮貌語氣</span>
+                  <div class="text-3xl sm:text-4xl font-black text-slate-900 mt-3">Excuse me.</div>
+                  <div class="text-base font-bold text-slate-600 mt-1">不好意思。（問路前要先說這句！）</div>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                  <button onclick="speakEnglish('Excuse me.')" class="game-btn bg-sky-300 text-slate-900 font-black px-4 py-2 rounded-xl text-sm cursor-pointer">
+                    🔊 聽慢速發音
+                  </button>
+                  <button onclick="addStars(1)" class="game-btn bg-amber-400 text-slate-900 font-black px-4 py-2 rounded-xl text-sm cursor-pointer">
+                    唸 2 遍了 +1 ⭐
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-pink-50 p-5 rounded-3xl border-3 border-slate-900 flex flex-col justify-between gap-4">
+                <div>
+                  <span class="bg-pink-300 text-xs font-black px-3 py-1 rounded-full border border-slate-900">任務 B：拍照誇張笑臉</span>
+                  <div class="text-3xl sm:text-4xl font-black text-slate-900 mt-3">Say cheese!</div>
+                  <div class="text-base font-bold text-slate-600 mt-1">笑一個！（嘴巴要咧開笑喔！）</div>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                  <button onclick="speakEnglish('Say cheese!')" class="game-btn bg-sky-300 text-slate-900 font-black px-4 py-2 rounded-xl text-sm cursor-pointer">
+                    🔊 聽慢速發音
+                  </button>
+                  <button onclick="addStars(1)" class="game-btn bg-amber-400 text-slate-900 font-black px-4 py-2 rounded-xl text-sm cursor-pointer">
+                    唸 2 遍了 +1 ⭐
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 第 2 關：6 大地點寫實圖片特訓 + 「Stop!」抓錯遊戲 ---
+    let hideStage2English = false;
+
+    function toggleStage2English() {
+      hideStage2English = !hideStage2English;
+      renderStage();
+      showToast(
+        hideStage2English
+          ? '🙈 已隱藏英文單字！看著照片大聲唸出英文吧！'
+          : '👀 已顯示彩色音節單字！用手指指著顏色跟唸！',
+        'sky'
+      );
+    }
+
+    function renderStage1() {
+      const cardsHtml = CORE_PLACES.map(item => {
+        const chunksHtml = item.chunks
+          .map(c => `<span class="${c.color}">${c.text}</span>`)
+          .join('<span class="text-slate-400 mx-0.5">·</span>');
+
+        return `
+          <div class="bg-white p-4 rounded-3xl border-3 border-slate-900 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="w-full h-44 sm:h-48 rounded-2xl overflow-hidden border-2 border-slate-900 bg-slate-100">
+                <img src="${REAL_PHOTO_URLS[item.id]}" alt="${item.zh}"
+                  onerror="this.src='https://placehold.co/600x400/e2e8f0/1e293b?text=${item.word}'"
+                  class="w-full h-full object-cover" />
+              </div>
+              <div class="text-center mt-3">
+                ${
+                  hideStage2English
+                    ? `<div class="text-xl sm:text-2xl font-black text-rose-600 bg-rose-50 py-1.5 px-3 rounded-xl border-2 border-dashed border-rose-400">❓ 看照片說出英文！</div>`
+                    : `<div class="text-2xl sm:text-3xl font-black tracking-wide">${chunksHtml}</div>`
+                }
+                <div class="text-lg font-black text-slate-800 mt-1">${item.zh}</div>
+                <div class="text-xs font-bold text-slate-500 mt-0.5">${hideStage2English ? '提示：想一想這是哪裡？' : item.tip}</div>
+              </div>
+            </div>
+            <div class="flex gap-2 justify-center">
+              <button onclick="speakEnglish('${item.word}')" class="game-btn bg-sky-300 text-slate-900 font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer">
+                🔊 慢速發音
+              </button>
+              <button onclick="addStars(1)" class="game-btn bg-amber-300 text-slate-900 font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer">
+                會唸了 +1 ⭐
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-6">
+          <div class="bg-emerald-100 p-4 sm:p-5 rounded-3xl border-3 border-slate-900 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-black text-slate-900">
+                🏙️ 關卡一：6 大建築特訓（寫實街景版）
+              </h2>
+              <p class="text-sm sm:text-base font-bold text-slate-700 mt-1">
+                看清楚真實建築照片！先照著「顏色分段」唸熟，再按右邊按鈕隱藏英文考考自己！
+              </p>
+            </div>
+            <button onclick="toggleStage2English()" class="game-btn ${hideStage2English ? 'bg-amber-300' : 'bg-white'} text-slate-900 font-black px-4 py-2.5 rounded-2xl text-sm cursor-pointer">
+              ${hideStage2English ? '👀 顯示英文單字' : '🙈 隱藏英文（看圖考考你）'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${cardsHtml}
+          </div>
+
+          <!-- 互動小遊戲：老師說 / 找錯字 (STOP!) -->
+          <div class="bg-rose-50 p-5 rounded-3xl border-3 border-slate-900 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="bg-rose-500 text-white text-xs font-black px-3 py-1 rounded-full">MINI GAME</span>
+                <h3 class="text-xl sm:text-2xl font-black mt-1">🛑 遊戲：「老師說 / 找錯字（STOP!）」</h3>
+                <p class="text-sm font-bold text-slate-700">
+                  按「出題」會出現一張建築照片和一個英文單字——如果<b>照片跟單字不一樣</b>，快喊 <b>STOP!</b> 並按「❌ 不一樣」！
+                </p>
+              </div>
+              <button onclick="startStopChallenge()" class="game-btn bg-rose-400 text-slate-900 font-black px-4 py-2.5 rounded-2xl text-sm cursor-pointer">
+                🎲 出題挑戰
+              </button>
+            </div>
+
+            <div id="stopGameBox" class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-900">
+              <div class="text-base font-black text-slate-500 text-center py-6" id="stopPrompt">
+                點選上方「🎲 出題挑戰」開始一回合！
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let currentStopRound = null;
+    function startStopChallenge() {
+      const photoPlace = CORE_PLACES[Math.floor(Math.random() * CORE_PLACES.length)];
+      const isMatch = Math.random() < 0.5;
+      let spokenPlace = photoPlace;
+      if (!isMatch) {
+        const others = CORE_PLACES.filter(p => p.id !== photoPlace.id);
+        spokenPlace = others[Math.floor(Math.random() * others.length)];
+      }
+      currentStopRound = { photoPlace, spokenPlace, isMatch };
+      speakEnglish(spokenPlace.word);
+
+      const box = document.getElementById('stopGameBox');
+      if (box) {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div class="w-full h-52 rounded-2xl overflow-hidden border-3 border-slate-900 bg-slate-100">
+              <img src="${REAL_PHOTO_URLS[photoPlace.id]}" alt="建築照片"
+                onerror="this.src='https://placehold.co/600x400/e2e8f0/1e293b?text=${photoPlace.word}'"
+                class="w-full h-full object-cover" />
+            </div>
+            <div class="text-center space-y-3">
+              <div class="text-xs font-black text-slate-500">老師唸出的單字是：</div>
+              <div class="text-4xl sm:text-5xl font-black text-indigo-700 tracking-wide">${spokenPlace.word}</div>
+              <button onclick="speakEnglish('${spokenPlace.word}')" class="game-btn bg-sky-200 text-slate-900 font-black px-3 py-1.5 rounded-xl text-xs cursor-pointer">
+                🔊 再聽一次
+              </button>
+              <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="answerStopChallenge(true)" class="game-btn bg-emerald-300 hover:bg-emerald-400 text-slate-900 font-black py-3 rounded-2xl text-base sm:text-lg cursor-pointer">
+                  ⭕ 一樣！答對了
+                </button>
+                <button onclick="answerStopChallenge(false)" class="game-btn bg-rose-400 hover:bg-rose-500 text-slate-900 font-black py-3 rounded-2xl text-base sm:text-lg cursor-pointer">
+                  🛑 STOP! 不一樣！
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function answerStopChallenge(userSaysMatch) {
+      if (!currentStopRound) return;
+      const { photoPlace, spokenPlace, isMatch } = currentStopRound;
+      if (userSaysMatch === isMatch) {
+        addStars(1);
+        showToast(
+          isMatch
+            ? `🎯 太棒了！照片確實是 ${photoPlace.word}（${photoPlace.zh}）！+1 ⭐`
+            : `🛑 抓到了！照片其實是 ${photoPlace.word}（${photoPlace.zh}），不是 ${spokenPlace.word}！+1 ⭐`,
+          'emerald'
+        );
+        currentStopRound = null;
+      } else {
+        showToast(`👀 再仔細看一次照片喔！這張照片是「${photoPlace.zh}」，跟老師說的一樣嗎？`, 'rose');
+      }
+    }
+
+    // --- 第 3 關：句型積木工廠（大張寫實照片＋完全不顯示英文，看圖說出英文！） ---
+    let goingPhotoIndex = 0;
+    let showGoingHint = false;
+
+    function renderStage2() {
+      const currentPlace = CORE_PLACES[goingPhotoIndex];
+      const photoThumbButtons = CORE_PLACES.map((p, idx) => `
+        <button onclick="pickGoingPhoto(${idx})"
+          class="game-btn ${idx === goingPhotoIndex ? 'ring-4 ring-rose-500 bg-amber-300' : 'bg-white'} p-1.5 rounded-2xl overflow-hidden cursor-pointer">
+          <div class="w-full h-16 sm:h-20 rounded-xl overflow-hidden">
+            <img src="${REAL_PHOTO_URLS[p.id]}" alt="地點縮圖 ${idx + 1}"
+              onerror="this.src='https://placehold.co/300x200/e2e8f0/1e293b?text=${idx + 1}'"
+              class="w-full h-full object-cover" />
+          </div>
+        </button>
+      `).join('');
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-amber-100 p-4 sm:p-5 rounded-3xl border-3 border-slate-900">
+            <h2 class="text-xl sm:text-2xl font-black">🧱 關卡二：句型積木工廠（看大圖大聲造句！）</h2>
+            <p class="text-sm sm:text-base font-bold text-slate-700 mt-1">
+              畫面上<b>沒有英文單字</b>！請看著大照片，邊比前方邊大聲唸出完整句子！
+            </p>
+          </div>
+
+          <!-- 上方：問句與填空句型骨架 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-sky-50 p-4 sm:p-5 rounded-3xl border-3 border-slate-900 flex flex-col justify-between gap-3">
+              <div>
+                <span class="text-xs font-black bg-sky-300 px-3 py-1 rounded-full border border-slate-900">
+                  Q 問句（老師或你問）
+                </span>
+                <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">Where are you going?</div>
+                <div class="text-base font-bold text-slate-600 mt-1">你／你們要去哪裡？</div>
+              </div>
+              <div>
+                <button onclick="speakEnglish('Where are you going?')" class="game-btn bg-sky-400 text-slate-900 font-black px-4 py-2 rounded-xl text-sm cursor-pointer">
+                  🔊 聽問句
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-lime-50 p-4 sm:p-5 rounded-3xl border-3 border-slate-900 flex flex-col justify-between gap-3">
+              <div>
+                <span class="text-xs font-black bg-lime-300 px-3 py-1 rounded-full border border-slate-900">
+                  A 答句（看下面大圖填空唸出來！）
+                </span>
+                <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+                  I'm going to the
+                  <span class="inline-block min-w-[130px] px-3 py-0.5 rounded-xl border-b-4 border-rose-500 bg-white text-rose-600 text-center">
+                    ${showGoingHint ? currentPlace.word : '______'}
+                  </span>.
+                </div>
+                <div class="text-base font-bold text-slate-600 mt-1">
+                  ${showGoingHint ? `我要去${currentPlace.zh}。` : '👉 邊比前面邊大聲唸出來！'}
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="toggleGoingHint()" class="game-btn bg-white text-slate-900 font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                  ${showGoingHint ? '🙈 隱藏答案提示' : '💡 偷看答案提示'}
+                </button>
+                <button onclick="speakEnglish('I am going to the ${currentPlace.word}.')" class="game-btn bg-lime-400 text-slate-900 font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                  🔊 聽完整答句
+                </button>
+                <button onclick="addStars(1)" class="game-btn bg-amber-300 text-slate-900 font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                  唸對了 +1 ⭐
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 中央超大寫實照片展示區（無英文標籤） -->
+          <div class="bg-white p-4 sm:p-5 rounded-3xl border-3 border-slate-900 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-base sm:text-lg font-black text-slate-800">
+                📸 第 <span class="text-rose-600">${goingPhotoIndex + 1}</span> / 6 張任務地點照片（看圖說出英文！）
+              </div>
+              <button onclick="nextGoingPhoto()" class="game-btn bg-amber-400 text-slate-900 font-black px-5 py-2.5 rounded-2xl text-sm sm:text-base cursor-pointer">
+                🔄 換一張大圖
+              </button>
+            </div>
+
+            <div class="w-full max-w-3xl mx-auto h-64 sm:h-80 md:h-96 rounded-3xl overflow-hidden border-4 border-slate-900 shadow-lg bg-slate-100">
+              <img src="${REAL_PHOTO_URLS[currentPlace.id]}" alt="看圖說英文任務照片"
+                onerror="this.src='https://placehold.co/900x600/e2e8f0/1e293b?text=Photo+${goingPhotoIndex + 1}'"
+                class="w-full h-full object-cover" />
+            </div>
+
+            <!-- 底部純圖片切換列（無英文） -->
+            <div>
+              <div class="text-xs font-black text-slate-500 mb-2">👇 也可以直接點選下面小圖切換題目：</div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                ${photoThumbButtons}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function pickGoingPhoto(idx) {
+      goingPhotoIndex = idx;
+      showGoingHint = false;
+      renderStage();
+    }
+
+    function nextGoingPhoto() {
+      goingPhotoIndex = (goingPhotoIndex + 1) % CORE_PLACES.length;
+      showGoingHint = false;
+      renderStage();
+    }
+
+    function toggleGoingHint() {
+      showGoingHint = !showGoingHint;
+      renderStage();
+    }
+
+    // --- 第 4 關：街區導航挑戰（4 條交錯道路：Blue Road, Red Street, Black Street, Yellow Road + 6 張寫實圖片） ---
+    let selectedMapPlaceId = null;
+
+    // 6 個建築分別配置在 4 條交錯道路上
+    const MAP_PLACEMENTS = [
+      { id: 'hospital', road: 'Blue Road', roadColor: 'blue', roadZh: '藍路' },
+      { id: 'library', road: 'Blue Road', roadColor: 'blue', roadZh: '藍路' },
+      { id: 'bank', road: 'Red Street', roadColor: 'red', roadZh: '紅街' },
+      { id: 'supermarket', road: 'Black Street', roadColor: 'black', roadZh: '黑街' },
+      { id: 'bookstore', road: 'Yellow Road', roadColor: 'yellow', roadZh: '黃路' },
+      { id: 'park', road: 'Yellow Road', roadColor: 'yellow', roadZh: '黃路' }
+    ];
+
+    function renderStage3() {
+      const selectedItem = MAP_PLACEMENTS.find(m => m.id === selectedMapPlaceId);
+      const selectedMeta = selectedItem ? CORE_PLACES.find(p => p.id === selectedItem.id) : null;
+
+      // 輔助函式：渲染地圖上的單張寫實建築卡（無英文地點字樣，僅顯示照片與點選互動）
+      const renderMapBuildingCard = (placeId) => {
+        const entry = MAP_PLACEMENTS.find(m => m.id === placeId);
+        const isSelected = selectedMapPlaceId === placeId;
+        return `
+          <button onclick="selectMapBuilding('${placeId}')"
+            class="group relative bg-white p-1.5 rounded-2xl border-3 ${
+              isSelected ? 'border-amber-500 ring-4 ring-amber-300 scale-105' : 'border-slate-900 hover:scale-102'
+            } shadow-md transition cursor-pointer w-full">
+            <div class="w-full h-24 sm:h-28 rounded-xl overflow-hidden bg-slate-100">
+              <img src="${REAL_PHOTO_URLS[placeId]}" alt="地圖建築照片"
+                onerror="this.src='https://placehold.co/400x300/e2e8f0/1e293b?text=Building'"
+                class="w-full h-full object-cover" />
+            </div>
+            <div class="mt-1 text-[11px] font-black text-slate-700 bg-slate-100 rounded-lg py-0.5">
+              ${isSelected ? '📍 目前鎖定目標！' : '👆 點我看位置'}
+            </div>
+          </button>
+        `;
+      };
+
+      const activeRoad = selectedItem ? selectedItem.road : '';
+
+      return `
+        <div class="space-y-5">
+          <div class="bg-purple-100 p-4 sm:p-5 rounded-3xl border-3 border-slate-900">
+            <h2 class="text-xl sm:text-2xl font-black">🧭 關卡三：街區導航挑戰（4 條交錯道路地圖）</h2>
+            <p class="text-sm sm:text-base font-bold text-slate-700 mt-1">
+              看照片認出建築物，再看它站在哪一條路上（<b>Blue Road</b>、<b>Red Street</b>、<b>Black Street</b>、<b>Yellow Road</b>），大聲說出完整句子！
+            </p>
+          </div>
+
+          <!-- 上方：問路句型鷹架 -->
+          <div class="bg-white p-4 sm:p-5 rounded-3xl border-3 border-slate-900 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+              <div class="bg-sky-50 p-3.5 rounded-2xl border-2 border-slate-900">
+                <div class="text-xs font-black text-sky-700">Q 問路句型</div>
+                <div class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                  Where's the <span class="text-rose-600 underline">${selectedMeta ? selectedMeta.word : '______'}</span> ?
+                </div>
+              </div>
+              <div class="bg-emerald-50 p-3.5 rounded-2xl border-2 border-slate-900">
+                <div class="text-xs font-black text-emerald-700">A 指路答句</div>
+                <div class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                  It's on <span class="text-indigo-700 underline">${selectedItem ? selectedItem.road : '______'}</span> .
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="text-sm font-black text-slate-700">
+                ${
+                  selectedItem
+                    ? `🎯 你點了「${selectedMeta.zh}」！它就在 <b>${selectedItem.road}（${selectedItem.roadZh}）</b> 上！`
+                    : '👇 請點選下方地圖上的任一張建築照片開始導航！'
+                }
+              </div>
+              <div class="flex gap-2">
+                ${
+                  selectedItem
+                    ? `<button onclick="speakEnglish('Where is the ${selectedMeta.word}? It is on ${selectedItem.road}.')" class="game-btn bg-purple-300 text-slate-900 font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer">
+                        🔊 聽這題問答
+                      </button>
+                      <button onclick="addStars(1)" class="game-btn bg-amber-300 text-slate-900 font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer">
+                        唸出來了 +1 ⭐
+                      </button>`
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- 下方：4 條互相交錯的道路地圖（Blue Road, Yellow Road, Red Street, Black Street） -->
+          <div class="relative bg-emerald-100 p-3 sm:p-5 rounded-3xl border-4 border-slate-900 overflow-hidden">
+            <!-- 兩條垂直貫穿的街道：左側 Red Street、右側 Black Street -->
+            <div class="pointer-events-none hidden md:block absolute inset-y-0 left-[22%] w-16 -translate-x-1/2 bg-rose-500/85 border-x-4 border-slate-900 z-0 ${activeRoad === 'Red Street' ? 'ring-4 ring-amber-300' : ''}"></div>
+            <div class="pointer-events-none hidden md:block absolute inset-y-0 right-[22%] w-16 translate-x-1/2 bg-slate-800/90 border-x-4 border-slate-950 z-0 ${activeRoad === 'Black Street' ? 'ring-4 ring-amber-300' : ''}"></div>
+
+            <div class="relative z-10 space-y-4">
+              <!-- 頂部路牌：Red Street 與 Black Street 標示 -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="bg-rose-600 text-white font-black text-xs sm:text-sm px-3.5 py-1.5 rounded-full border-2 border-slate-900 shadow">
+                  🔴 Red Street（紅街・直向）
+                </span>
+                <span class="bg-slate-900 text-white font-black text-xs sm:text-sm px-3.5 py-1.5 rounded-full border-2 border-white shadow">
+                  ⚫ Black Street（黑街・直向）
+                </span>
+              </div>
+
+              <!-- 第一排建築（位於 Blue Road 旁）：hospital 與 library -->
+              <div class="grid grid-cols-2 gap-4 sm:gap-8 max-w-2xl mx-auto">
+                ${renderMapBuildingCard('hospital')}
+                ${renderMapBuildingCard('library')}
+              </div>
+
+              <!-- 橫向第一條路：Blue Road -->
+              <div class="bg-sky-500 border-y-4 border-slate-900 py-2.5 px-4 rounded-2xl shadow flex items-center justify-between ${activeRoad === 'Blue Road' ? 'ring-4 ring-amber-300' : ''}">
+                <span class="bg-white text-sky-900 font-black text-xs sm:text-base px-3 py-1 rounded-xl border-2 border-slate-900">
+                  🔵 Blue Road（藍路）
+                </span>
+                <span class="text-white font-black tracking-widest text-xs sm:text-sm hidden sm:inline">
+                  - - - - BLUE ROAD - - - -
+                </span>
+                <span class="bg-white text-sky-900 font-black text-xs sm:text-base px-3 py-1 rounded-xl border-2 border-slate-900">
+                  🔵 Blue Road
+                </span>
+              </div>
+
+              <!-- 中間排建築（分別位於左側 Red Street 與右側 Black Street 上）：bank 與 supermarket -->
+              <div class="grid grid-cols-2 gap-4 sm:gap-12 max-w-3xl mx-auto items-center">
+                <div class="bg-rose-200/90 p-2.5 rounded-3xl border-3 border-rose-700">
+                  <div class="text-center text-xs font-black text-rose-900 mb-1">🔴 在 Red Street 旁</div>
+                  ${renderMapBuildingCard('bank')}
+                </div>
+                <div class="bg-slate-300/95 p-2.5 rounded-3xl border-3 border-slate-900">
+                  <div class="text-center text-xs font-black text-slate-900 mb-1">⚫ 在 Black Street 旁</div>
+                  ${renderMapBuildingCard('supermarket')}
+                </div>
+              </div>
+
+              <!-- 橫向第二條路：Yellow Road -->
+              <div class="bg-amber-400 border-y-4 border-slate-900 py-2.5 px-4 rounded-2xl shadow flex items-center justify-between ${activeRoad === 'Yellow Road' ? 'ring-4 ring-rose-500' : ''}">
+                <span class="bg-white text-amber-900 font-black text-xs sm:text-base px-3 py-1 rounded-xl border-2 border-slate-900">
+                  🟡 Yellow Road（黃路）
+                </span>
+                <span class="text-slate-900 font-black tracking-widest text-xs sm:text-sm hidden sm:inline">
+                  - - - - YELLOW ROAD - - - -
+                </span>
+                <span class="bg-white text-amber-900 font-black text-xs sm:text-base px-3 py-1 rounded-xl border-2 border-slate-900">
+                  🟡 Yellow Road
+                </span>
+              </div>
+
+              <!-- 底部排建築（位於 Yellow Road 旁）：bookstore 與 park -->
+              <div class="grid grid-cols-2 gap-4 sm:gap-8 max-w-2xl mx-auto">
+                ${renderMapBuildingCard('bookstore')}
+                ${renderMapBuildingCard('park')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectMapBuilding(placeId) {
+      selectedMapPlaceId = placeId;
+      renderStage();
+      const entry = MAP_PLACEMENTS.find(m => m.id === placeId);
+      const meta = CORE_PLACES.find(p => p.id === placeId);
+      if (entry && meta) {
+        showToast(`🗺️ 看圖說說看：Where's the ${meta.word}? → It's on ${entry.road}!`, 'sky');
+      }
+    }
+
+    // --- 第 5 關：自然發音強化（紅色長母音 /o/ 特攻隊 + 找回家遊戲） ---
+    function renderStage4() {
+      const phonicsCards = PHONICS_WORDS.map(w => `
+        <div class="bg-white p-4 rounded-3xl border-3 border-slate-900 text-center flex flex-col justify-between gap-2">
+          <div>
+            <span class="text-xs font-black bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full border border-red-300">
+              ${w.pattern}（第 ${w.group} 號家）
+            </span>
+            <div class="my-2">${getIllustrationSVG(w.id)}</div>
+            <div class="text-3xl font-black tracking-wide">${w.html}</div>
+            <div class="text-sm font-bold text-slate-600 mt-0.5">${w.zh}</div>
+          </div>
+          <button onclick="speakEnglish('${w.word}')" class="game-btn bg-sky-300 text-slate-900 font-black px-3 py-1.5 rounded-xl text-xs cursor-pointer">
+            🔊 聽發音
+          </button>
+        </div>
+      `).join('');
+
+      return `
+        <div class="space-y-6">
+          <div class="bg-red-100 p-4 sm:p-5 rounded-3xl border-3 border-slate-900">
+            <h2 class="text-xl sm:text-2xl font-black">
+              🔴 長母音 /o/ 特攻隊（看到紅色字母就拉長音 /o/！）
+            </h2>
+            <p class="text-sm sm:text-base font-bold text-slate-800 mt-1">
+              今天三組長母音 /o/ 家族：<b>1號家 (o_e)</b>、<b>2號家 (oa)</b>、<b>3號家 (ow)</b>。
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${phonicsCards}
+          </div>
+
+          <!-- 互動遊戲：幫單字找回家 -->
+          <div class="bg-amber-50 p-5 rounded-3xl border-3 border-slate-900 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="bg-amber-400 text-slate-900 text-xs font-black px-3 py-1 rounded-full border border-slate-900">
+                  PHONICS CHALLENGE
+                </span>
+                <h3 class="text-xl sm:text-2xl font-black mt-1">🏠 遊戲：「幫單字找回家！」</h3>
+                <p class="text-sm font-bold text-slate-700">
+                  按「出題」聽單字，再幫它選正確的母音家族（<b>o_e</b>、<b>oa</b> 或 <b>ow</b>）！
+                </p>
+              </div>
+              <button onclick="startPhonicsChallenge()" class="game-btn bg-amber-400 text-slate-900 font-black px-4 py-2.5 rounded-2xl text-sm cursor-pointer">
+                🎲 出發音題
+              </button>
+            </div>
+
+            <div id="phonicsGameStatus" class="bg-white p-3.5 rounded-2xl border-2 border-slate-900 font-black text-slate-700">
+              點選上方「🎲 出發音題」開始挑戰！
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <button onclick="checkPhonicsGroup('o_e')" class="game-btn bg-rose-200 hover:bg-rose-300 text-slate-900 py-4 rounded-2xl font-black text-xl sm:text-2xl cursor-pointer">
+                1號家：o_e
+              </button>
+              <button onclick="checkPhonicsGroup('oa')" class="game-btn bg-sky-200 hover:bg-sky-300 text-slate-900 py-4 rounded-2xl font-black text-xl sm:text-2xl cursor-pointer">
+                2號家：oa
+              </button>
+              <button onclick="checkPhonicsGroup('ow')" class="game-btn bg-lime-200 hover:bg-lime-300 text-slate-900 py-4 rounded-2xl font-black text-xl sm:text-2xl cursor-pointer">
+                3號家：ow
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let currentPhonicsTarget = null;
+    function startPhonicsChallenge() {
+      const picked = PHONICS_WORDS[Math.floor(Math.random() * PHONICS_WORDS.length)];
+      currentPhonicsTarget = picked;
+      speakEnglish(picked.word);
+      const status = document.getElementById('phonicsGameStatus');
+      if (status) {
+        status.innerHTML = `🎧 聽到了嗎？這個單字屬於哪一個紅色母音家族？`;
+      }
+    }
+
+    function checkPhonicsGroup(pattern) {
+      if (!currentPhonicsTarget) {
+        showToast('👉 先按「🎲 出發音題」聽聽看單字喔！', 'sky');
+        return;
+      }
+      if (currentPhonicsTarget.pattern === pattern) {
+        addStars(1);
+        showToast(`🎉 答對了！${currentPhonicsTarget.word}（${currentPhonicsTarget.zh}）是 ${pattern} 家族！+1 顆星！`, 'emerald');
+        currentPhonicsTarget = null;
+      } else {
+        showToast(`🤔 再聽一次 ${currentPhonicsTarget.word}，看看它是 o_e、oa 還是 ow 喔！`, 'rose');
+      }
+    }
+
+    // --- 第 6 關：特務總結算 + 回家小功課 ---
+    function renderStage5() {
+      return `
+        <div class="space-y-6">
+          <div class="bg-gradient-to-r from-amber-200 via-yellow-100 to-emerald-200 p-5 rounded-3xl border-3 border-slate-900 text-center">
+            <div class="text-5xl mb-2">🏆</div>
+            <h2 class="text-2xl sm:text-3xl font-black">特務結算與回家小功課！</h2>
+            <p class="text-base sm:text-lg font-bold text-slate-700 mt-1">
+              今天累積星星：<span class="text-amber-700 text-2xl font-black">${stars}</span> / 12 顆星
+            </p>
+            <div class="mt-3 flex justify-center gap-2 flex-wrap">
+              <button onclick="addStars(2)" class="game-btn bg-amber-400 text-slate-900 font-black px-4 py-2 rounded-xl text-sm cursor-pointer">
+                結尾大加分 +2 ⭐
+              </button>
+            </div>
+          </div>
+
+          <!-- 回家小功課（分兩部分，低門檻好完成） -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-sky-50 p-5 rounded-3xl border-3 border-slate-900 space-y-3">
+              <div class="text-xs font-black bg-sky-300 inline-block px-3 py-1 rounded-full border border-slate-900">
+                功課 1：語音開口小任務（約 2 分鐘）
+              </div>
+              <h3 class="text-xl font-black">🎤 錄音唸給老師聽</h3>
+              <ul class="space-y-2 text-base font-bold text-slate-800 list-disc pl-5">
+                <li>I'm going to the <b>supermarket</b>.</li>
+                <li>Where's the <b>park</b>? It's on <b>Blue Street</b>.</li>
+                <li><b>note, rose, boat, goat, low, row</b></li>
+              </ul>
+            </div>
+
+            <div class="bg-rose-50 p-5 rounded-3xl border-3 border-slate-900 space-y-3">
+              <div class="text-xs font-black bg-rose-300 inline-block px-3 py-1 rounded-full border border-slate-900">
+                功課 2：紅筆圈母音小任務（約 3 分鐘）
+              </div>
+              <h3 class="text-xl font-black">🖍️ 圈出長母音 /o/ 並唸出來</h3>
+              <p class="text-sm font-bold text-slate-700">
+                在筆記本寫下這 6 個字，用紅筆圈出 <b>o_e、oa、ow</b> 並唸給家人聽：
+              </p>
+              <div class="bg-white p-3 rounded-2xl border-2 border-slate-900 font-black text-lg text-center">
+                note · rose · boat · goat · low · row
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 初始化畫面
+    renderNav();
+    renderStage();
+  </script>
+</body>
+</html>
